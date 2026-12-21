@@ -1,5 +1,5 @@
 // Entende frases simples, sem IA: "gastei 30 no Uber", "mercado 85,90 ontem no dinheiro",
-// "recebi 500 no Itaú", "50 no cartão Nubank em 3x", "João Pedro me pagou 100".
+// "recebi 500 no Itaú", "50 no cartão Nubank em 3x", "Maria me pagou 100".
 import { hoje, addDias } from './calc.js';
 
 const sem = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -33,7 +33,7 @@ export function interpretar(texto, ctx) {
   if (/boleto/.test(t)) r.forma = 'Boleto';
   if (/\bted\b|transferencia/.test(t)) r.forma = 'Transferência (TED)';
 
-  // Alguém pagando o Arthur.
+  // Alguém pagando você.
   for (const p of ctx.pessoas || []) {
     const n = sem(p.nome), primeiro = n.split(' ')[0];
     if ((t.includes(' ' + n + ' ') || t.includes(' ' + primeiro + ' ')) && /\bpagou\b|\bdevolveu\b|\bmandou\b|\bpassou\b/.test(t)) {

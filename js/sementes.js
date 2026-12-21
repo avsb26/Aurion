@@ -1,4 +1,4 @@
-// Cadastros iniciais do Aurion, tirados das decisões do Arthur (20 e 21/12/2026).
+// Cadastros iniciais do Aurion, combinados em 20 e 21/12/2026.
 // Só são gravados quando ele aperta "Começar com meus cadastros". Tudo pode ser editado depois.
 export const CORES = ['#C6F432', '#60A5FA', '#F472B6', '#A78BFA', '#2DD4BF', '#FB923C', '#E5E5E5', '#FACC15', '#F87171', '#34D399', '#93C5FD', '#FDA4AF'];
 
@@ -10,13 +10,13 @@ export function sementes(chaveAtual) {
    ['limp', 'Limpeza', 80], ['hig', 'Higiene', 80], ['uber', 'Uber/transporte', 50], ['fut', 'Futebol', 30]]
     .forEach(([id, n, o], i) => cat(id, n, 'Nubank', o, CORES[i], { ordem: i }));
   // Itaú: contas fixas do mês.
-  [['psi', 'Psicóloga', 400], ['agua', 'Água e luz (casa)', 450], ['cel', 'Celular', 80], ['treino', 'Treino funcional', 75], ['stream', 'Streaming (Netflix/HBO)', 60]]
+  [['psi', 'Saúde', 400], ['agua', 'Água e luz (casa)', 450], ['cel', 'Celular', 80], ['treino', 'Treino funcional', 75], ['stream', 'Streaming (Netflix/HBO)', 60]]
     .forEach(([id, n, o], i) => cat(id, n, 'Itaú', o, '#A3A3A3', { ordem: i, fixa: true }));
   cat('virtus', 'Consórcio Virtus', 'Itaú', 0, '#A3A3A3', { ordem: 9, fixa: true });
 
   const mesAtual = new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0');
   const conta = (id, nome, valor, dia, categoriaId, extra = {}) => itens.push({ nome: 'contas', id, obj: { nome, valor, dia, banco: 'Itaú', categoriaId, inicio: mesAtual, ...extra } });
-  conta('psi', 'Psicóloga', 400, 10, 'psi');
+  conta('psi', 'Saúde', 400, 10, 'psi');
   conta('agua', 'Água e luz (casa)', 450, 28, 'agua', { variavel: true });
   conta('cel', 'Celular', 80, 20, 'cel', { variavel: true });
   conta('treino', 'Treino funcional', 75, 7, 'treino');
@@ -26,7 +26,7 @@ export function sementes(chaveAtual) {
   itens.push({ nome: 'cartoes', id: 'itau', obj: { nome: 'Cartão Itaú', banco: 'Itaú', bandeira: 'Visa', diaVenc: 8, limite: 10000, pagaPor: 'Itaú' } });
   itens.push({ nome: 'cartoes', id: 'nubank', obj: { nome: 'Cartão Nubank', banco: 'Nubank', bandeira: 'Mastercard', diaVenc: 8, limite: 10000, pagaPor: 'Itaú' } });
 
-  ['João Pedro', 'Ana Gabriela', 'Angelo', 'Marcelino'].forEach((n, i) => itens.push({ nome: 'pessoas', id: 'p' + i, obj: { nome: n } }));
+  // As pessoas do "A receber" não vêm prontas: o código fica num repositório público, então nomes ficam fora dele.
 
   const cof = (id, nome, banco, tipo, extra = {}) => itens.push({ nome: 'cofres', id, obj: { nome, banco, tipo, ...extra } });
   cof('uno-fin', 'Uno - financiamento', 'Nubank', 'caixinha', { meta: 30000, metaNome: 'Compra do Uno Sporting' });

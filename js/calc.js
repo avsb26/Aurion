@@ -38,7 +38,7 @@ export function feriados(y) {
   const moveis = [rel(-48), rel(-47), rel(-2), rel(60)];
   return (cacheFer[y] = new Set(fixos.concat(moveis)));
 }
-// Dia útil: segunda a sábado (o sábado conta, decisão do Arthur), sem feriado.
+// Dia útil: segunda a sábado (o sábado conta, decisão do dono), sem feriado.
 export const diaUtilSalario = (s) => { const d = parseISO(s); return d.getDay() !== 0 && !feriados(d.getFullYear()).has(s); };
 // Dia útil bancário: segunda a sexta, sem feriado (para vale e contas).
 export const diaUtilBanco = (s) => { const d = parseISO(s); const w = d.getDay(); return w !== 0 && w !== 6 && !feriados(d.getFullYear()).has(s); };

@@ -1,4 +1,4 @@
-// Aurion: tela e regras do app. Tudo em português, do jeito do Arthur.
+// Aurion: tela e regras do app. Tudo em português.
 import * as C from './calc.js';
 import { iniciar, configurado } from './db.js';
 import { CORES, sementes } from './sementes.js';
@@ -60,11 +60,11 @@ const naChave = (per, k) => per.chaves.includes(k);
 const noPer = (per, data) => data >= per.ini && data <= per.fim;
 
 // ---------- Contas do dinheiro ----------
-// Parte do Arthur numa compra (se parte foi para outra pessoa, ela vira a receber).
+// Sua parte numa compra (se parte foi para outra pessoa, ela vira a receber).
 const parteMinha = (l) => r2(l.valor - (l.paraQuem ? (l.parteOutro ?? l.valor) : 0));
 const ehCredito = (l) => l.forma === 'Cartão de crédito';
 const ehParcelado = (l) => ehCredito(l) && (l.parcelas || 1) > 1;
-// Tudo o que é saída do Arthur, já com data e categoria. Parcelados viram uma saída por parcela.
+// Tudo o que é saída sua, já com data e categoria. Parcelados viram uma saída por parcela.
 function saidas() {
   const out = [];
   for (const l of S.lancamentos) {
@@ -183,7 +183,7 @@ function aReceber() {
 }
 
 // ---------- Tela: estrutura ----------
-const ABAS = [['painel', 'Painel'], ['lancamentos', 'Lançamentos'], ['quadro', 'Quadro de contas'], ['cartoes', 'Cartões e faturas'], ['receber', 'A receber'], ['cofres', 'Cofres e metas'], ['dados', 'Dados'], ['cadastros', 'Cadastros']];
+const ABAS = [['painel', 'Painel'], ['lancamentos', 'Lançamentos'], ['quadro', 'Quadro de contas'], ['cartoes', 'Cartões e faturas'], ['receber', 'A receber'], ['cofres', 'Cofres e metas'], ['dados', 'Dados'], ['cadastros', 'Cadastros'], ['admin', 'Administração']];
 const LOGO = '<svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#000"/><path d="M7 26 C 13 25, 18 21, 24 13" fill="none" stroke="#C6F432" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round"/><circle cx="25.5" cy="11.5" r="4" fill="#C6F432"/></svg>';
 const opts = (arr, sel) => arr.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
 const setOpts = (el, arr, vazio) => { if (!el) return; const v = el.value; el.innerHTML = (vazio ? '<option value="">' + esc(vazio) + '</option>' : '') + opts(arr); if ([...el.options].some((o) => o.value === v)) el.value = v; };
@@ -216,6 +216,7 @@ function montarApp() {
     '<nav class="tabs" aria-label="Menu">' + ABAS.map(([k, n]) => '<button data-aba="' + k + '">' + n.replace(' de contas', '').replace(' e faturas', '').replace(' e metas', '') + '</button>').join('') + '</nav>' +
     '<button class="pri fab" id="fab">+ Lançar</button><div id="dlg"></div>';
   document.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => irPara(b.dataset.aba)));
+  mostrarAdmin();
   $('bSair').onclick = () => db.sair();
   $('fab').onclick = () => { irPara('lancamentos'); setTimeout(() => $('fValor')?.focus(), 50); };
   $('pModo').value = ui.perModo;
@@ -232,8 +233,9 @@ function montarApp() {
   for (const [k] of ABAS) { try { montar[k](); } catch (e) { console.error('montar', k, e); } }
   irPara(ui.aba);
 }
+function mostrarAdmin() { document.querySelectorAll('[data-aba=admin]').forEach((b) => b.classList.toggle('hide', !ui.admin)); }
 function irPara(aba) {
-  ui.aba = ABAS.some(([k]) => k === aba) ? aba : 'painel'; lembrarUi();
+  ui.aba = ABAS.some(([k]) => k === aba) && (aba !== 'admin' || ui.admin) ? aba : 'painel'; lembrarUi();
   for (const [k] of ABAS) $('v-' + k).classList.toggle('hide', k !== ui.aba);
   document.querySelectorAll('[data-aba]').forEach((b) => b.setAttribute('aria-current', b.dataset.aba === ui.aba ? 'page' : 'false'));
   document.querySelector('.tabs [aria-current=page]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -278,7 +280,7 @@ montar.painel = () => {
 };
 atual.painel = (per) => {
   if (!S.categorias.length && ui.carregou) {
-    $('pnComecar').innerHTML = card('<h2>Vamos começar</h2><p>Seu Aurion ainda está vazio. Posso criar os cadastros que combinamos: categorias do Nubank e do Itaú com os orçamentos da planilha, contas fixas (psicóloga, celular, água e luz, treino, streaming, consórcio Virtus 2/80), os dois cartões, as pessoas do a receber e os cofres dos veículos. Depois você muda o que quiser em Cadastros.</p><button class="pri" id="bSementes">Começar com meus cadastros</button><div class="msg" id="mSementes"></div>', '') + '<div style="height:16px"></div>';
+    $('pnComecar').innerHTML = card('<h2>Vamos começar</h2><p>Seu Aurion ainda está vazio. Posso criar os cadastros que combinamos: categorias do Nubank e do Itaú com os orçamentos da planilha, contas fixas (saúde, celular, água e luz, treino, streaming, consórcio Virtus 2/80), os dois cartões e os cofres dos veículos. As pessoas do A receber você adiciona lá mesmo. Depois você muda o que quiser em Cadastros.</p><button class="pri" id="bSementes">Começar com meus cadastros</button><div class="msg" id="mSementes"></div>', '') + '<div style="height:16px"></div>';
     $('bSementes').onclick = async () => { $('bSementes').disabled = true; try { await db.lote(user.uid, sementes(chaveD(C.hoje()))); msg('mSementes', 'Pronto. Seus cadastros foram criados.'); } catch (e) { msg('mSementes', 'Não consegui gravar: ' + e.message, false); $('bSementes').disabled = false; } };
   } else $('pnComecar').innerHTML = '';
   const cats = resumoCategorias(per);
@@ -356,7 +358,7 @@ function pintarTransf(id, per) {
 const agoraHora = () => { const d = new Date(); return C.pad(d.getHours()) + ':' + C.pad(d.getMinutes()); };
 montar.lancamentos = () => {
   $('v-lancamentos').innerHTML = '<div class="grid g2" style="align-items:start">' +
-    card('<h2>Falar ou escrever</h2><p class="sm mut">Do jeito que você falaria: "gastei 30 no Uber", "mercado 85,90 ontem no dinheiro", "50 no cartão Nubank em 3x", "recebi 500 no Itaú", "João Pedro me pagou 100". Eu mostro o que entendi e só lanço depois do seu sim.</p>' +
+    card('<h2>Falar ou escrever</h2><p class="sm mut">Do jeito que você falaria: "gastei 30 no Uber", "mercado 85,90 ontem no dinheiro", "50 no cartão Nubank em 3x", "recebi 500 no Itaú", "Maria me pagou 100". Eu mostro o que entendi e só lanço depois do seu sim.</p>' +
       '<form class="chat" id="fFrase"><input id="frase" aria-label="Frase do lançamento" placeholder="gastei 30 no Uber" autocomplete="off"><button type="button" id="bMic" class="hide" aria-label="Falar">🎤</button><button class="pri" type="submit">Entender</button></form><div id="fraseRes"></div>') +
     card('<h2 id="fTitulo">Novo lançamento</h2>' +
       '<div class="chips" style="margin-bottom:12px" role="radiogroup" aria-label="Tipo"><button type="button" class="mini" id="tGasto">Gasto</button><button type="button" class="mini" id="tEntrada">Entrada</button></div>' +
@@ -744,6 +746,9 @@ montar.cadastros = () => {
     card('<h2>Entradas do mês</h2><form class="form" id="fEnt"><label class="f">Salário previsto (R$)<input id="eSal" inputmode="decimal"></label><label class="f">Salário cai no<select id="eUtil">' + opts([3, 4, 5, 6, 7].map((n) => [String(n), n + 'º dia útil'])) + '</select></label><label class="f">Vale (R$)<input id="eVale" inputmode="decimal"></label><label class="f">Dia do vale<input id="eValeDia" type="number" min="1" max="31"></label><label class="f">Aluguel (R$)<input id="eAlu" inputmode="decimal"></label><label class="f">Dia do aluguel<input id="eAluDia" type="number" min="1" max="31"></label><label class="f full">Quem paga o aluguel<input id="eAluPag"></label><label class="f">Meta do ano: salário<input id="eMSal" inputmode="decimal"></label><label class="f">Meta do ano: aluguel<input id="eMAlu" inputmode="decimal"></label><label class="f">Meta do ano: renda extra<input id="eMExt" inputmode="decimal"></label><div class="full"><button class="pri" type="submit">Salvar</button></div><div class="msg full" id="mEnt"></div></form><p class="sm mut">Salário, vale e aluguel caem no Itaú. O sábado conta como dia útil para o salário.</p>') +
     card('<h2>Bancos e formas de pagamento</h2><div id="cBancos" class="chips" style="margin-bottom:8px"></div><form class="row" id="fBanco"><label class="f">Novo banco ou conta<input id="bNome"></label><button type="submit">Adicionar</button></form><div id="cFormas" class="chips" style="margin:12px 0 8px"></div><form class="row" id="fForma2"><label class="f">Nova forma de pagamento<input id="fpNome"></label><button type="submit">Adicionar</button></form><div class="msg" id="mBanco"></div>') +
     '</div>';
+  $('v-cadastros').insertAdjacentHTML('beforeend', '<div style="height:16px"></div>' + card('<h2>Sua conta</h2><p class="sm mut">E-mail: <span id="contaEmail"></span></p><p class="sm mut" style="word-break:break-all">ID da conta: <code id="contaUid"></code></p><button class="mini" id="bCopiaUid">Copiar ID</button> <span class="msg" id="mUid"></span><p class="sm mut" style="margin-top:8px">Esse ID serve para tornar alguém administrador. Ele não é senha e não dá acesso aos seus lançamentos.</p>'));
+  $('contaEmail').textContent = user.email || ''; $('contaUid').textContent = user.uid;
+  $('bCopiaUid').onclick = async () => { try { await navigator.clipboard.writeText(user.uid); msg('mUid', 'Copiado.'); } catch { msg('mUid', 'Não deu para copiar. Selecione o ID e copie.', false); } };
   const gravaCfg = (patch) => put('config', 'geral', patch);
   $('fCat2').onsubmit = async (ev) => { ev.preventDefault(); const nome = $('ccNome').value.trim(); if (!nome) return; if (S.categorias.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) return msg('mCat2', 'Já existe uma categoria com esse nome.', false); await add('categorias', { nome, banco: $('ccBanco').value, orcamento: r2(num($('ccOrc').value) || 0), fixa: $('ccFixa').checked, cor: CORES[S.categorias.length % CORES.length], ordem: 50 }); $('fCat2').reset(); msg('mCat2', 'Categoria criada. Ela já aparece no Painel e em Lançamentos.'); };
   $('cCats').addEventListener('change', async (ev) => { const i = ev.target; const id = i.dataset.id; if (!id) return; if (i.dataset.k === 'orcamento') { const v = num(i.value); if (!(v >= 0)) return; await put('categorias', id, { orcamento: r2(v) }); } if (i.dataset.k === 'banco') await put('categorias', id, { banco: i.value }); });
@@ -777,6 +782,56 @@ atual.cadastros = () => {
   }
 };
 
+// ---------- Administração ----------
+// Só aparece para quem tem documento em admins/{seu id}. Quem decide isso de verdade são as regras do Firestore:
+// sem ser administrador, o servidor recusa ler a lista de pessoas e mexer na lista de administradores.
+const AD = { admins: [], usuarios: [], erro: '' };
+const quando = (ms) => (ms ? new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
+montar.admin = () => {
+  $('v-admin').innerHTML = '<div id="adErro"></div><div class="grid g2" style="align-items:start">' +
+    card('<h2>Administradores</h2><p class="sm mut">Quem está aqui abre esta área. Você não pode tirar a si mesmo, para o Aurion nunca ficar sem administrador.</p><div id="adLista"></div><div class="msg" id="mAd"></div>') +
+    card('<h2>Pessoas que já entraram</h2><p class="sm mut">Para tornar alguém administrador, a pessoa entra uma vez no Aurion com a conta Google dela e aparece aqui. Administradores veem só esta lista: os lançamentos de cada pessoa continuam visíveis só para ela.</p><div id="adUsu"></div><div class="msg" id="mUsu"></div>') +
+    '</div>';
+  const confirma = (b, texto) => { if (b.dataset.conf === '1') return true; b.dataset.conf = '1'; b.textContent = texto; b.classList.add('dng'); return false; };
+  $('adLista').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button[data-tira]'); if (!b) return;
+    if (b.dataset.tira === user.uid) return;
+    if (!confirma(b, 'Confirmar tirar')) return;
+    b.disabled = true;
+    try { await db.tirarAdmin(b.dataset.tira); msg('mAd', 'Administrador removido.'); } catch (e) { b.disabled = false; msg('mAd', erroAdmin(e), false); }
+  });
+  $('adUsu').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button[data-poe]'); if (!b) return;
+    const u = AD.usuarios.find((x) => x.id === b.dataset.poe); if (!u) return;
+    if (!confirma(b, 'Confirmar')) return;
+    b.disabled = true;
+    try { await db.criarAdmin(user.uid, u.id, u.email || ''); msg('mUsu', (u.email || 'A pessoa') + ' agora é administrador.'); } catch (e) { b.disabled = false; msg('mUsu', erroAdmin(e), false); }
+  });
+};
+const erroAdmin = (e) => (String(e && e.code).includes('permission') ? 'O Firestore recusou. Confira se as regras novas foram publicadas e se você ainda é administrador.' : 'Não deu certo: ' + ((e && e.message) || e));
+atual.admin = () => {
+  if (!$('adLista')) return;
+  $('adErro').innerHTML = AD.erro ? '<div class="alert r">' + esc(AD.erro) + '</div>' : '';
+  const emailDe = (id) => (AD.usuarios.find((u) => u.id === id) || {}).email;
+  const ehAdm = new Set(AD.admins.map((a) => a.id));
+  $('adLista').innerHTML = AD.admins.length ? '<div class="scroll"><table class="stack"><thead><tr><th>Conta</th><th>Desde</th><th></th></tr></thead><tbody>' +
+    AD.admins.slice().sort((a, b) => (a.adicionadoEm || 0) - (b.adicionadoEm || 0)).map((a) => '<tr><td data-l="Conta">' + esc(a.email || emailDe(a.id) || a.id) + (a.id === user.uid ? ' <span class="sm lime">você</span>' : '') + '</td><td data-l="Desde">' + esc(quando(a.adicionadoEm) || 'primeiro') + '</td><td>' + (a.id === user.uid ? '' : '<button class="mini lnk" data-tira="' + esc(a.id) + '">Tirar</button>') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="sm mut">Carregando…</p>';
+  const us = AD.usuarios.slice().sort((a, b) => (b.ultimoAcesso || 0) - (a.ultimoAcesso || 0));
+  $('adUsu').innerHTML = us.length ? '<div class="scroll"><table class="stack"><thead><tr><th>Pessoa</th><th>Último acesso</th><th></th></tr></thead><tbody>' +
+    us.map((u) => '<tr><td data-l="Pessoa">' + esc(u.nome || '') + (u.nome ? '<br>' : '') + '<span class="sm mut">' + esc(u.email || u.id) + '</span></td><td data-l="Último acesso">' + esc(quando(u.ultimoAcesso)) + '</td><td>' + (ehAdm.has(u.id) ? '<span class="sm mut">administrador</span>' : '<button class="mini" data-poe="' + esc(u.id) + '">Tornar administrador</button>') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="sm mut">Ninguém ainda.</p>';
+};
+async function ligarAdmin(u) {
+  try { await db.perfil(u); } catch (e) { console.warn('perfil', e && e.code); }
+  if (user !== u) return;
+  const sim = await db.souAdmin(u.uid);
+  if (user !== u) return;
+  ui.admin = sim; mostrarAdmin();
+  if (!sim) { if (ui.aba === 'admin') irPara('painel'); return; }
+  const falhou = (e) => { AD.erro = erroAdmin(e); atualizar(); };
+  cancelar.push(db.ouvirTopo('admins', (arr) => { AD.admins = arr; AD.erro = ''; if (!arr.some((a) => a.id === u.uid)) { ui.admin = false; mostrarAdmin(); if (ui.aba === 'admin') irPara('painel'); } atualizar(); }, falhou));
+  cancelar.push(db.ouvirTopo('usuarios', (arr) => { AD.usuarios = arr; atualizar(); }, falhou));
+}
+
 // ---------- Início ----------
 async function comecar() {
   try { db = await iniciar(); }
@@ -784,9 +839,10 @@ async function comecar() {
   db.onUser((u) => {
     cancelar.forEach((f) => { try { f && f(); } catch { } }); cancelar = [];
     COLS.forEach((c) => (S[c] = []));
-    user = u; ui.carregou = false; entPreenchido = false;
+    user = u; ui.carregou = false; ui.admin = false; entPreenchido = false; AD.admins = []; AD.usuarios = []; AD.erro = '';
     if (!u) return telaLogin();
     montarApp();
+    ligarAdmin(u);
     let faltam = new Set(COLS);
     const tempo = setTimeout(() => { if (!ui.carregou) $('avisoTeste').insertAdjacentHTML('beforeend', '<div class="alert">Os dados estão demorando para chegar. Confira a internet.</div>'); }, 10000);
     for (const col of COLS) {

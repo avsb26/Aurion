@@ -21,7 +21,7 @@ async function firebaseImpl() {
   const col = (uid, nome) => F.collection(fs, 'users', uid, nome);
   return {
     modo: 'firebase',
-    onUser: (cb) => A.onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, email: u.email } : null)),
+    onUser: (cb) => A.onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, email: u.email, nome: u.displayName || '' } : null)),
     // Login com a conta Google. Tenta a janelinha (popup); se o navegador bloquear, vai pela página do Google e volta.
     entrarGoogle: async () => {
       const prov = new A.GoogleAuthProvider();
@@ -39,6 +39,14 @@ async function firebaseImpl() {
     novo: async (uid, nome, obj) => (await F.addDoc(col(uid, nome), { ...obj, criadoEm: Date.now() })).id,
     gravar: (uid, nome, id, obj) => F.setDoc(F.doc(fs, 'users', uid, nome, id), obj, { merge: true }),
     apagar: (uid, nome, id) => F.deleteDoc(F.doc(fs, 'users', uid, nome, id)),
+    // Coleções do topo, usadas pela área de administração.
+    // usuarios/{uid}: cada pessoa grava só o próprio perfil (e-mail, nome, último acesso).
+    // admins/{uid}: quem está aqui é administrador. As regras do Firestore conferem isso no servidor.
+    perfil: (u) => F.setDoc(F.doc(fs, 'usuarios', u.uid), { email: u.email || '', nome: u.nome || '', ultimoAcesso: Date.now() }, { merge: true }),
+    souAdmin: async (uid) => { try { return (await F.getDoc(F.doc(fs, 'admins', uid))).exists(); } catch { return false; } },
+    ouvirTopo: (nome, cb, erro) => F.onSnapshot(F.collection(fs, nome), (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), erro),
+    criarAdmin: (meuUid, uid, email) => F.setDoc(F.doc(fs, 'admins', uid), { email: email || '', adicionadoPor: meuUid, adicionadoEm: Date.now() }),
+    tirarAdmin: (uid) => F.deleteDoc(F.doc(fs, 'admins', uid)),
     lote: async (uid, itens) => {
       // itens: [{nome, id?, obj}] gravados de uma vez
       const b = F.writeBatch(fs);
@@ -59,7 +67,7 @@ function localImpl() {
   const avisar = (nome) => { const m = ler(nome); const arr = Object.entries(m).map(([id, v]) => ({ id, ...v })); (ouvintes[nome] || []).forEach((cb) => cb(arr)); };
   const gid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   let userCb = null;
-  const userAtual = () => (localStorage.getItem(K + 'logado') ? { uid: 'teste', email: 'modo de teste' } : null);
+  const userAtual = () => (localStorage.getItem(K + 'logado') ? { uid: 'teste', email: 'modo de teste', nome: 'Teste' } : null);
   return {
     modo: 'teste',
     onUser: (cb) => { userCb = cb; setTimeout(() => cb(userAtual()), 0); },
@@ -70,6 +78,12 @@ function localImpl() {
     novo: async (uid, nome, obj) => { const m = ler(nome); const id = gid(); m[id] = { ...obj, criadoEm: Date.now() }; salvar(nome, m); avisar(nome); return id; },
     gravar: async (uid, nome, id, obj) => { const m = ler(nome); m[id] = { ...(m[id] || {}), ...obj }; salvar(nome, m); avisar(nome); },
     apagar: async (uid, nome, id) => { const m = ler(nome); delete m[id]; salvar(nome, m); avisar(nome); },
+    // No modo de teste, quem entra é administrador, para dar para ver a área de administração.
+    perfil: async (u) => { const m = ler('_usuarios'); m[u.uid] = { email: u.email, nome: u.nome || '', ultimoAcesso: Date.now() }; salvar('_usuarios', m); avisar('_usuarios'); },
+    souAdmin: async (uid) => { const m = ler('_admins'); if (!Object.keys(m).length) { m[uid] = { email: 'modo de teste', adicionadoEm: Date.now() }; salvar('_admins', m); } return !!m[uid]; },
+    ouvirTopo: (nome, cb) => { const k = '_' + nome; (ouvintes[k] = ouvintes[k] || []).push(cb); setTimeout(() => avisar(k), 0); return () => { ouvintes[k] = ouvintes[k].filter((x) => x !== cb); }; },
+    criarAdmin: async (meuUid, uid, email) => { const m = ler('_admins'); m[uid] = { email, adicionadoPor: meuUid, adicionadoEm: Date.now() }; salvar('_admins', m); avisar('_admins'); },
+    tirarAdmin: async (uid) => { const m = ler('_admins'); delete m[uid]; salvar('_admins', m); avisar('_admins'); },
     lote: async (uid, itens) => {
       const tocados = new Set();
       for (const it of itens) { const m = ler(it.nome); const id = it.id || gid(); m[id] = { ...(m[id] || {}), ...it.obj, criadoEm: Date.now() }; salvar(it.nome, m); tocados.add(it.nome); }
